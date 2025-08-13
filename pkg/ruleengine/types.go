@@ -75,9 +75,14 @@ func (s *SortByKeys) UnmarshalYAML(value *yaml.Node) error {
 	}
 }
 
-// ConditionsBlock 规则条件块，目前仅支持 all (AND)
+// ConditionsBlock 规则条件块：
+// - All: AND 关系，全部满足
+// - Any: OR  关系，至少一条满足
+// - Not: 取反条件，满足则整体不匹配
 type ConditionsBlock struct {
-	All []Condition `json:"all" yaml:"all"`
+	All []Condition `json:"all,omitempty" yaml:"all,omitempty"`
+	Any []Condition `json:"any,omitempty" yaml:"any,omitempty"`
+	Not *Condition  `json:"not,omitempty" yaml:"not,omitempty"`
 }
 
 // Condition 单个条件

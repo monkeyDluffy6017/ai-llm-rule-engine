@@ -26,7 +26,7 @@ func (e *Engine) Evaluate(ctx RequestContext, models []Model, rules []Rule) (Eva
 
 	for _, m := range models {
 		for _, r := range sortedRules {
-			matched, err := e.matchAllConditions(ctx, m, r.Conditions)
+			matched, err := e.matchConditions(ctx, m, r.Conditions)
 			if err != nil {
 				return EvaluateResult{}, err
 			}
@@ -53,13 +53,48 @@ func (e *Engine) Evaluate(ctx RequestContext, models []Model, rules []Rule) (Eva
 	return EvaluateResult{QualifiedModels: qualified}, nil
 }
 
-func (e *Engine) matchAllConditions(ctx RequestContext, model Model, conds ConditionsBlock) (bool, error) {
+// matchConditions 支持 All(AND)/Any(OR)/Not 组合：
+// - All 中所有条件都需为真
+// - Any 中至少一条为真（若提供）
+// - Not 条件为真则整体为假
+// 若 All/Any/Not 全部为空，则视为真
+func (e *Engine) matchConditions(ctx RequestContext, model Model, conds ConditionsBlock) (bool, error) {
+	// All
 	for _, c := range conds.All {
 		ok, err := e.evaluateCondition(ctx, model, c)
 		if err != nil {
 			return false, err
 		}
 		if !ok {
+			return false, nil
+		}
+	}
+
+	// Any
+	if len(conds.Any) > 0 {
+		anyOK := false
+		for _, c := range conds.Any {
+			ok, err := e.evaluateCondition(ctx, model, c)
+			if err != nil {
+				return false, err
+			}
+			if ok {
+				anyOK = true
+				break
+			}
+		}
+		if !anyOK {
+			return false, nil
+		}
+	}
+
+	// Not
+	if conds.Not != nil {
+		ok, err := e.evaluateCondition(ctx, model, *conds.Not)
+		if err != nil {
+			return false, err
+		}
+		if ok {
 			return false, nil
 		}
 	}

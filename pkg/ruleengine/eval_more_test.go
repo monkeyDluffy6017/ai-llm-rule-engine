@@ -148,6 +148,81 @@ func TestEvaluate_OperatorsAndPathResolution(t *testing.T) {
 	}
 }
 
+func TestEvaluate_Any_OR(t *testing.T) {
+	re := New()
+	ctx := RequestContext{"t": "x", "n": 5}
+	models := []Model{{"id": "m", "speed": 1}}
+	rules := []Rule{
+		{
+			RuleName: "or allow",
+			Priority: 100,
+			Conditions: ConditionsBlock{
+				Any: []Condition{
+					{Fact: "request.t", Operator: "eq", Value: "no"},
+					{Fact: "request.n", Operator: "gt", Value: 1},
+				},
+			},
+			Action: Action{Type: "FILTER_MODELS", Result: "ALLOW"},
+		},
+	}
+	res, err := re.Evaluate(ctx, models, rules)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if len(res.QualifiedModels) != 1 {
+		t.Fatalf("expect 1 qualified, got %d", len(res.QualifiedModels))
+	}
+}
+
+func TestEvaluate_Not(t *testing.T) {
+	re := New()
+	ctx := RequestContext{"mode": "prod"}
+	models := []Model{{"id": "m", "tier": "gold"}}
+	rules := []Rule{
+		{
+			RuleName: "not deny down",
+			Priority: 100,
+			Conditions: ConditionsBlock{
+				All: []Condition{{Fact: "model.tier", Operator: "eq", Value: "gold"}},
+				Not: &Condition{Fact: "request.mode", Operator: "eq", Value: "dev"},
+			},
+			Action: Action{Type: "FILTER_MODELS", Result: "ALLOW"},
+		},
+	}
+	res, err := re.Evaluate(ctx, models, rules)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if len(res.QualifiedModels) != 1 {
+		t.Fatalf("expect 1 qualified, got %d", len(res.QualifiedModels))
+	}
+}
+
+func TestEvaluate_AllAnyNot_Combined(t *testing.T) {
+	re := New()
+	ctx := RequestContext{"a": 1, "b": 2, "env": "prod"}
+	models := []Model{{"id": "m", "ok": true}}
+	rules := []Rule{
+		{
+			RuleName: "all+any+not",
+			Priority: 100,
+			Conditions: ConditionsBlock{
+				All: []Condition{{Fact: "request.a", Operator: "gte", Value: 1}},
+				Any: []Condition{{Fact: "request.b", Operator: "eq", Value: 0}, {Fact: "request.b", Operator: "eq", Value: 2}},
+				Not: &Condition{Fact: "request.env", Operator: "eq", Value: "dev"},
+			},
+			Action: Action{Type: "FILTER_MODELS", Result: "ALLOW"},
+		},
+	}
+	res, err := re.Evaluate(ctx, models, rules)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if len(res.QualifiedModels) != 1 {
+		t.Fatalf("expect 1 qualified, got %d", len(res.QualifiedModels))
+	}
+}
+
 func TestEvaluate_UnsupportedOperatorReturnsError(t *testing.T) {
 	re := New()
 	ctx := RequestContext{"a": 1}
