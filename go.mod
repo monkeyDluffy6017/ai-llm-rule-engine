@@ -1,4 +1,4 @@
-module github.com/sangfor/ai-llm-rule-engine
+module github.com/monkeyDluffy6017/ai-llm-rule-engine
 
 go 1.24.3
 
