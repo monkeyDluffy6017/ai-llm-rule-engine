@@ -1,0 +1,13 @@
+- rule_name: Route Code Review to Expert Models
+  priority: 100
+  conditions:
+    all:
+      - { fact: "request.task_type", operator: equal, value: "code_review" }
+      - { fact: "model.tags", operator: contains, value: "code-review-expert" }
+      - { fact: "model.availability_status", operator: equal, value: "UP" }
+  action:
+    type: FILTER_MODELS
+    result: ALLOW
+    sortBy:
+      - { fact: "model.quality_benchmark_scores.human_eval", order: desc }
+      - { fact: "model.provider", order: asc }
