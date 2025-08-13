@@ -13,12 +13,12 @@
 
 ## 安装
 ```bash
-go get github.com/sangfor/ai-llm-rule-engine
+go get github.com/monkeyDluffy6017/ai-llm-rule-engine
 ```
 
 ## 快速开始
 ```go
-import engine "github.com/sangfor/ai-llm-rule-engine/pkg/ruleengine"
+import engine "github.com/monkeyDluffy6017/ai-llm-rule-engine"
 
 ctx := engine.RequestContext{
     "task_type": "code_review",

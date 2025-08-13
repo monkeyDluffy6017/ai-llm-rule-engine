@@ -2,6 +2,8 @@ package ruleengine
 
 import (
 	"encoding/json"
+
+	"gopkg.in/yaml.v3"
 )
 
 // RequestContext 表示请求上下文
@@ -35,6 +37,42 @@ func (s *SortByKeys) UnmarshalJSON(b []byte) error {
 		return nil
 	}
 	return json.Unmarshal(b, (*[]SortKey)(s))
+}
+
+// UnmarshalYAML supports both a single object and an array of objects for YAML
+func (s *SortByKeys) UnmarshalYAML(value *yaml.Node) error {
+	if value == nil || value.Kind == yaml.ScalarNode && (value.Value == "" || value.Value == "null") {
+		*s = nil
+		return nil
+	}
+	switch value.Kind {
+	case yaml.SequenceNode:
+		var arr []SortKey
+		if err := value.Decode(&arr); err != nil {
+			return err
+		}
+		*s = arr
+		return nil
+	case yaml.MappingNode:
+		var one SortKey
+		if err := value.Decode(&one); err != nil {
+			return err
+		}
+		*s = []SortKey{one}
+		return nil
+	default:
+		var arr []SortKey
+		if err := value.Decode(&arr); err == nil {
+			*s = arr
+			return nil
+		}
+		var one SortKey
+		if err := value.Decode(&one); err == nil {
+			*s = []SortKey{one}
+			return nil
+		}
+		return nil
+	}
 }
 
 // ConditionsBlock 规则条件块，目前仅支持 all (AND)
