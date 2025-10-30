@@ -1,5 +1,5 @@
 module github.com/monkeyDluffy6017/ai-llm-rule-engine
 
-go 1.24.3
+go 1.24.2
 
-require gopkg.in/yaml.v3 v3.0.1 // indirect
+require gopkg.in/yaml.v3 v3.0.1
